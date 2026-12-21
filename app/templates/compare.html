@@ -12,10 +12,10 @@
   <form method="get" action="{{ url_for('main.compare') }}">
     <div class="scenario-list">
       {% for item in all_scenarios %}
-      <label class="compare-option">
-        <input type="checkbox" name="pick" value="{{ item.key }}" {% if item in scenarios %}checked{% endif %}>
+      <div class="compare-option">
+        <span class="compare-choice"><label><input type="radio" name="base" value="{{ item.key }}" {% if scenarios and item.key == scenarios[0].key %}checked{% endif %}> База</label><label><input type="checkbox" name="alternative" value="{{ item.key }}" {% if item in scenarios[1:] %}checked{% endif %}> Вариант</label></span>
         <span><b>{{ item.name }}</b><small>{{ item.kind }} · план {{ item.plan }} шт. · прибыль {{ item.result.profit|moneyfmt }} ₽</small></span>
-      </label>
+      </div>
       {% endfor %}
     </div>
     <button class="button primary" type="submit">Сравнить выбранные →</button>

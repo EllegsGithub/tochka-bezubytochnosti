@@ -41,3 +41,62 @@ if (addProductButton) {
 
   refreshProductCount();
 }
+
+// Для мгновенной обратной связи показываем расчёт до отправки обычной формы.
+const calculatorForm = document.querySelector("form[novalidate]");
+if (calculatorForm) {
+  const preview = document.createElement("section");
+  preview.className = "live-preview";
+  preview.setAttribute("aria-live", "polite");
+  preview.innerHTML = "<div><span class='preview-label'>ЧЕРНОВОЙ РАСЧЁТ</span><strong>Заполните цену и затраты</strong></div><div class='preview-metrics'></div>";
+  calculatorForm.querySelector(".button").before(preview);
+  const money = value => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(value) + " ₽";
+  const getNumber = name => Number(calculatorForm.elements[name]?.value);
+  const updatePreview = () => {
+    const price = getNumber("price"), variable = getNumber("variable_cost"), fixed = getNumber("fixed_cost"), plan = getNumber("plan");
+    const target = preview.querySelector(".preview-metrics");
+    if (!(price > 0) || variable < 0 || fixed < 0 || plan < 0 || !Number.isFinite(price + variable + fixed + plan)) {
+      preview.querySelector("strong").textContent = "Заполните цену и затраты";
+      target.replaceChildren();
+      return;
+    }
+    const margin = price - variable;
+    const profit = margin * plan - fixed;
+    const threshold = margin > 0 ? fixed / margin : null;
+    const revenueAtBreakEven = threshold === null ? null : price * threshold;
+    const safety = revenueAtBreakEven === null ? null : price * plan - revenueAtBreakEven;
+    preview.querySelector("strong").textContent = margin > 0 ? `${Math.ceil(threshold).toLocaleString("ru-RU")} шт. до безубыточности` : "Конечной точки безубыточности нет";
+    const metrics = [
+      ["Прибыль по плану", money(profit), profit >= 0 ? "positive" : "negative"],
+      ["Запас прочности", safety === null ? "—" : money(safety), safety !== null && safety < 0 ? "negative" : "positive"],
+      ["Доля запаса", safety !== null && price * plan > 0 ? `${(safety / (price * plan) * 100).toFixed(2).replace(".", ",")}%` : "—", ""],
+    ];
+    target.replaceChildren(...metrics.map(([label, value, tone]) => {
+      const item = document.createElement("div");
+      const caption = document.createElement("small"); caption.textContent = label;
+      const amount = document.createElement("b"); amount.textContent = value; amount.className = tone;
+      item.append(caption, amount); return item;
+    }));
+  };
+  calculatorForm.addEventListener("input", updatePreview);
+  updatePreview();
+}
+
+// У сравнения одна база и максимум две альтернативы.
+const comparisonForm = document.querySelector(".compare-picker form");
+if (comparisonForm) {
+  const baseInputs = [...comparisonForm.querySelectorAll('input[name="base"]')];
+  const alternatives = [...comparisonForm.querySelectorAll('input[name="alternative"]')];
+  const refreshAlternatives = () => {
+    const base = comparisonForm.querySelector('input[name="base"]:checked')?.value;
+    const selected = alternatives.filter(input => input.checked && input.value !== base);
+    if (selected.length > 2) selected.at(-1).checked = false;
+    alternatives.forEach(input => {
+      input.disabled = input.value === base;
+      if (input.disabled) input.checked = false;
+    });
+  };
+  baseInputs.forEach(input => input.addEventListener("change", refreshAlternatives));
+  alternatives.forEach(input => input.addEventListener("change", refreshAlternatives));
+  refreshAlternatives();
+}

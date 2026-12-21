@@ -121,10 +121,13 @@ def compare():
                               "name": row["name"], "price": avg_price, "variable_cost": avg_cost,
                               "fixed_cost": Decimal(row["fixed_cost"]), "plan": units, "result": result})
     # Если пользователь выбрал модели, сохраняем этот порядок: базовая, вариант 1, вариант 2.
-    selected_keys = request.args.getlist("pick")
+    selected_base = request.args.get("base", "")
+    selected_alternatives = request.args.getlist("alternative")
     by_key = {item["key"]: item for item in all_scenarios}
-    if selected_keys:
-        scenarios = [by_key[key] for key in dict.fromkeys(selected_keys) if key in by_key][:3]
+    if selected_base in by_key:
+        # Базу задаёт отдельная radio-кнопка; рядом можно выбрать максимум две альтернативы.
+        alternative_keys = [key for key in dict.fromkeys(selected_alternatives) if key in by_key and key != selected_base][:2]
+        scenarios = [by_key[selected_base], *(by_key[key] for key in alternative_keys)]
     else:
         scenarios = all_scenarios[:3]
     return render_template("compare.html", scenarios=scenarios, all_scenarios=all_scenarios)

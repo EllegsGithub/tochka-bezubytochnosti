@@ -74,9 +74,18 @@ class WebTests(unittest.TestCase):
 
     def test_compare_can_select_portfolio_as_base(self):
         self.client.post("/business/demo")
-        response = self.client.get("/compare?pick=portfolio:1")
+        response = self.client.get("/compare?base=portfolio:1")
         self.assertIn("БАЗОВЫЙ · Демо · Городская кофейня".encode(), response.data)
         self.assertIn("Ассортимент".encode(), response.data)
+
+    def test_compare_limits_selection_to_one_base_and_two_alternatives(self):
+        self.client.post("/business/demo")
+        response = self.client.get("/compare?base=portfolio:1&alternative=portfolio:2&alternative=portfolio:3&alternative=single:1")
+        page = response.get_data(as_text=True)
+        self.assertIn("БАЗОВЫЙ · Демо · Городская кофейня", page)
+        self.assertIn("ВАРИАНТ 1 · Демо · Студия керамики", page)
+        self.assertIn("ВАРИАНТ 2 · Демо · Магазин растений", page)
+        self.assertNotIn("ВАРИАНТ 3", page)
 
     def test_csrf_rejects_missing_token(self):
         app = create_app({"TESTING": True, "DATABASE": self.db, "SECRET_KEY":"test"})
