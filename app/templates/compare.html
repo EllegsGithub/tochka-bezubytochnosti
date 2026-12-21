@@ -3,11 +3,12 @@
 {% block content %}
 <div class="eyebrow">АНАЛИЗ · 02</div>
 <h1 class="page-title">Базовый план и альтернативы</h1>
-<p class="lead">Выберите исходный план и до двух изменённых вариантов. Отметьте максимум три сценария.</p>
+<p class="lead">Проверьте, как изменение цены, расходов или продаж повлияет на результат.</p>
+<div class="compare-explainer"><span class="compare-explainer-icon">⇄</span><div><b>Что здесь сравнивается?</b><p>Это ваши сохранённые расчёты. Обычно берут один и тот же бизнес: <strong>База</strong> — текущие условия, <strong>Вариант 1</strong> и <strong>Вариант 2</strong> — планы с изменёнными цифрами. Можно сравнить и разные бизнесы, если это нужно.</p><small>Например: текущая цена против повышения цены и против снижения затрат.</small></div></div>
 
 {% if all_scenarios %}
 <section class="panel compare-picker">
-  <h2>Выбор сценариев</h2>
+  <h2>Выберите до трёх расчётов</h2>
   <form method="get" action="{{ url_for('main.compare') }}">
     <div class="scenario-list">
       {% for item in all_scenarios %}

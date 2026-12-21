@@ -151,6 +151,8 @@ def business_planner():
             prices = request.form.getlist("product_price")
             costs = request.form.getlist("product_cost")
             plans = request.form.getlist("product_plan")
+            if len(product_names) > 20:
+                raise ValueError("В одной модели можно указать не больше 20 товаров или услуг.")
             products = []
             for item_name, price, cost, plan in zip(product_names, prices, costs, plans):
                 if not item_name.strip():
