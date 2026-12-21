@@ -98,18 +98,36 @@ def load_demo():
 
 @bp.get("/compare")
 def compare():
-    # Владелец явно задаёт базовый и два альтернативных сценария через URL формы.
-    selected_ids = request.args.getlist("scenario", type=int)
-    rows = fetch_scenarios()
-    if selected_ids:
-        # Убираем повторные ID и сохраняем порядок, выбранный пользователем.
-        unique_ids = list(dict.fromkeys(selected_ids))[:3]
-        by_id = {row["id"]: row for row in rows}
-        scenarios = [present(by_id[item]) for item in unique_ids if item in by_id]
+    # Обе формы сценариев приводятся к единой структуре для сравнительной таблицы.
+    all_scenarios = []
+    for row in fetch_scenarios():
+        item = present(row)
+        item["key"] = f"single:{item['id']}"
+        item["kind"] = "Один продукт"
+        all_scenarios.append(item)
+    init_db()
+    for row in get_db().execute("SELECT * FROM portfolio_scenarios ORDER BY id DESC").fetchall():
+        products = [{**item, "price": Decimal(item["price"]), "cost": Decimal(item["cost"]), "plan": Decimal(item["plan"])} for item in json.loads(row["products_json"])]
+        result = portfolio(products, row["fixed_cost"], row["tax_mode"], json.loads(row["history_json"]))
+        units = sum((p["plan"] for p in products), Decimal(0))
+        avg_price = result["revenue"] / units if units else Decimal(0)
+        avg_cost = result["variable"] / units if units else Decimal(0)
+        break_even = result["break_even_revenue"]
+        result.update({"margin": (result["contribution"] / units if units else Decimal(0)),
+                       "whole_units": result["break_even_whole"], "profit": result["profit_before_tax"],
+                       "safety": (result["revenue"] - break_even if break_even is not None else None),
+                       "safety_percent": ((result["revenue"] - break_even) / result["revenue"] * 100 if break_even is not None and result["revenue"] else None)})
+        all_scenarios.append({"id": row["id"], "key": f"portfolio:{row['id']}", "kind": "Ассортимент",
+                              "name": row["name"], "price": avg_price, "variable_cost": avg_cost,
+                              "fixed_cost": Decimal(row["fixed_cost"]), "plan": units, "result": result})
+    # Если пользователь выбрал модели, сохраняем этот порядок: базовая, вариант 1, вариант 2.
+    selected_keys = request.args.getlist("pick")
+    by_key = {item["key"]: item for item in all_scenarios}
+    if selected_keys:
+        scenarios = [by_key[key] for key in dict.fromkeys(selected_keys) if key in by_key][:3]
     else:
-        # Для первого открытия предлагаем три последних сохранённых сценария.
-        scenarios = [present(row) for row in rows[:3]]
-    return render_template("compare.html", scenarios=scenarios, all_scenarios=[present(row) for row in rows])
+        scenarios = all_scenarios[:3]
+    return render_template("compare.html", scenarios=scenarios, all_scenarios=all_scenarios)
 
 
 @bp.route("/business", methods=["GET", "POST"])

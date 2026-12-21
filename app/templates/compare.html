@@ -12,8 +12,8 @@
     <div class="scenario-list">
       {% for item in all_scenarios %}
       <label class="compare-option">
-        <input type="checkbox" name="scenario" value="{{ item.id }}" {% if item in scenarios %}checked{% endif %}>
-        <span><b>{{ item.name }}</b><small>План {{ item.plan }} шт. · прибыль {{ item.result.profit|moneyfmt }} ₽</small></span>
+        <input type="checkbox" name="pick" value="{{ item.key }}" {% if item in scenarios %}checked{% endif %}>
+        <span><b>{{ item.name }}</b><small>{{ item.kind }} · план {{ item.plan }} шт. · прибыль {{ item.result.profit|moneyfmt }} ₽</small></span>
       </label>
       {% endfor %}
     </div>
@@ -33,6 +33,9 @@
     <tr><td>Маржа с единицы</td>{% for s in scenarios %}<td>{{ s.result.margin|moneyfmt }} ₽</td>{% endfor %}</tr>
     <tr><td>Точка безубыточности</td>{% for s in scenarios %}<td>{% if s.result.whole_units is not none %}{{ s.result.whole_units }} шт. / {{ s.result.break_even_revenue|moneyfmt }} ₽{% else %}Нет конечной точки{% endif %}</td>{% endfor %}</tr>
     <tr><td>Прибыль по плану</td>{% for s in scenarios %}<td>{{ s.result.profit|moneyfmt }} ₽</td>{% endfor %}</tr>
+    <tr><td>Учебная налоговая оценка</td>{% for s in scenarios %}<td>{% if s.result.tax is defined %}{{ s.result.tax|moneyfmt }} ₽{% else %}Не задавалась{% endif %}</td>{% endfor %}</tr>
+    <tr><td>Прибыль после налоговой оценки</td>{% for s in scenarios %}<td>{% if s.result.after_tax is defined %}{{ s.result.after_tax|moneyfmt }} ₽{% else %}Не задавалась{% endif %}</td>{% endfor %}</tr>
+    <tr><td>Средний спрос по истории</td>{% for s in scenarios %}<td>{% if s.result.forecast is defined and s.result.forecast is not none %}{{ s.result.forecast|moneyfmt }} шт./мес.{% else %}Нет данных{% endif %}</td>{% endfor %}</tr>
     <tr><td>Запас прочности</td>{% for s in scenarios %}<td>{% if s.result.safety is not none %}{{ s.result.safety|moneyfmt }} ₽{% if s.result.safety_percent is not none %} ({{ s.result.safety_percent|percentfmt }}%){% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr>
   </tbody>
 </table></div>
