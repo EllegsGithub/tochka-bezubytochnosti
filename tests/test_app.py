@@ -57,6 +57,11 @@ class WebTests(unittest.TestCase):
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked.headers.get("Retry-After"), "60")
 
+    def test_percentage_uses_russian_decimal_separator(self):
+        with self.app.app_context():
+            formatter = self.app.jinja_env.filters["percentfmt"]
+            self.assertEqual(formatter(Decimal("20.00")), "20,00")
+
     def test_security_headers_are_present(self):
         response = self.client.get("/")
         self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
