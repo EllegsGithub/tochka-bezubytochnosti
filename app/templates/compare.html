@@ -1,1 +1,42 @@
-{% extends 'base.html' %}{% block title %}Сравнение · Точка опоры{% endblock %}{% block content %}<div class="eyebrow">АНАЛИЗ · 02</div><h1 class="page-title">Сравнение сценариев</h1><p class="lead">Сопоставьте до трёх последних сохранённых вариантов.</p>{% if scenarios %}<div class="table-scroll"><table><thead><tr><th>Показатель</th>{% for s in scenarios %}<th>{{ s.name }}</th>{% endfor %}</tr></thead><tbody><tr><td>Цена за единицу</td>{% for s in scenarios %}<td>{{ s.price|moneyfmt }} ₽</td>{% endfor %}</tr><tr><td>Переменные затраты</td>{% for s in scenarios %}<td>{{ s.variable_cost|moneyfmt }} ₽</td>{% endfor %}</tr><tr><td>Постоянные затраты</td>{% for s in scenarios %}<td>{{ s.fixed_cost|moneyfmt }} ₽</td>{% endfor %}</tr><tr><td>План продаж</td>{% for s in scenarios %}<td>{{ s.plan }} шт.</td>{% endfor %}</tr><tr><td>Маржа с единицы</td>{% for s in scenarios %}<td>{{ s.result.margin|moneyfmt }} ₽</td>{% endfor %}</tr><tr><td>Точка безубыточности</td>{% for s in scenarios %}<td>{% if s.result.whole_units is not none %}{{ s.result.whole_units }} шт. / {{ s.result.break_even_revenue|moneyfmt }} ₽{% else %}Нет конечной точки{% endif %}</td>{% endfor %}</tr><tr><td>Прибыль по плану</td>{% for s in scenarios %}<td>{{ s.result.profit|moneyfmt }} ₽</td>{% endfor %}</tr><tr><td>Запас прочности</td>{% for s in scenarios %}<td>{% if s.result.safety is not none %}{{ s.result.safety|moneyfmt }} ₽{% if s.result.safety_percent is not none %} ({{ s.result.safety_percent }}%){% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr></tbody></table></div>{% else %}<div class="empty"><div class="empty-icon">↔</div><h3>Пока нечего сравнивать</h3><p>Добавьте сценарии на странице расчёта.</p><a class="button primary" href="{{ url_for('main.index') }}">К сценариям →</a></div>{% endif %}{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Сравнение · Точка опоры{% endblock %}
+{% block content %}
+<div class="eyebrow">АНАЛИЗ · 02</div>
+<h1 class="page-title">Базовый план и альтернативы</h1>
+<p class="lead">Выберите исходный план и до двух изменённых вариантов. Отметьте максимум три сценария.</p>
+
+{% if all_scenarios %}
+<section class="panel compare-picker">
+  <h2>Выбор сценариев</h2>
+  <form method="get" action="{{ url_for('main.compare') }}">
+    <div class="scenario-list">
+      {% for item in all_scenarios %}
+      <label class="compare-option">
+        <input type="checkbox" name="scenario" value="{{ item.id }}" {% if item in scenarios %}checked{% endif %}>
+        <span><b>{{ item.name }}</b><small>План {{ item.plan }} шт. · прибыль {{ item.result.profit|moneyfmt }} ₽</small></span>
+      </label>
+      {% endfor %}
+    </div>
+    <button class="button primary" type="submit">Сравнить выбранные →</button>
+  </form>
+</section>
+{% endif %}
+
+{% if scenarios %}
+<div class="table-scroll"><table>
+  <thead><tr><th>Показатель</th>{% for s in scenarios %}<th>{% if loop.first %}БАЗОВЫЙ · {% else %}ВАРИАНТ {{ loop.index0 }} · {% endif %}{{ s.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    <tr><td>Цена за единицу</td>{% for s in scenarios %}<td>{{ s.price|moneyfmt }} ₽</td>{% endfor %}</tr>
+    <tr><td>Переменные затраты</td>{% for s in scenarios %}<td>{{ s.variable_cost|moneyfmt }} ₽</td>{% endfor %}</tr>
+    <tr><td>Постоянные затраты</td>{% for s in scenarios %}<td>{{ s.fixed_cost|moneyfmt }} ₽</td>{% endfor %}</tr>
+    <tr><td>План продаж</td>{% for s in scenarios %}<td>{{ s.plan }} шт.</td>{% endfor %}</tr>
+    <tr><td>Маржа с единицы</td>{% for s in scenarios %}<td>{{ s.result.margin|moneyfmt }} ₽</td>{% endfor %}</tr>
+    <tr><td>Точка безубыточности</td>{% for s in scenarios %}<td>{% if s.result.whole_units is not none %}{{ s.result.whole_units }} шт. / {{ s.result.break_even_revenue|moneyfmt }} ₽{% else %}Нет конечной точки{% endif %}</td>{% endfor %}</tr>
+    <tr><td>Прибыль по плану</td>{% for s in scenarios %}<td>{{ s.result.profit|moneyfmt }} ₽</td>{% endfor %}</tr>
+    <tr><td>Запас прочности</td>{% for s in scenarios %}<td>{% if s.result.safety is not none %}{{ s.result.safety|moneyfmt }} ₽{% if s.result.safety_percent is not none %} ({{ s.result.safety_percent|percentfmt }}%){% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr>
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty"><div class="empty-icon">↔</div><h3>Пока нечего сравнивать</h3><p>Добавьте сценарии на странице расчёта.</p><a class="button primary" href="{{ url_for('main.index') }}">К сценариям →</a></div>
+{% endif %}
+{% endblock %}
