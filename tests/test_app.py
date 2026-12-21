@@ -42,6 +42,26 @@ class WebTests(unittest.TestCase):
         self.assertIn("20 000,00 ₽".encode(), response.data)
         self.assertIn("Учебная кофейня".encode(), self.client.get("/compare").data)
 
+    def test_csrf_rejects_missing_token(self):
+        app = create_app({"TESTING": True, "DATABASE": self.db, "SECRET_KEY":"test"})
+        response = app.test_client().post("/", data={"name":"x"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_rate_limit_blocks_repeated_requests(self):
+        app = create_app({"TESTING": True, "WTF_CSRF_ENABLED": False, "DATABASE": self.db,
+                          "SECRET_KEY":"test", "RATE_LIMIT_PER_MINUTE": 3,
+                          "GLOBAL_RATE_LIMIT_PER_MINUTE": 30})
+        client = app.test_client()
+        self.assertEqual([client.get("/").status_code for _ in range(3)], [200, 200, 200])
+        blocked = client.get("/")
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.headers.get("Retry-After"), "60")
+
+    def test_security_headers_are_present(self):
+        response = self.client.get("/")
+        self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertIn("frame-ancestors 'none'", response.headers.get("Content-Security-Policy", ""))
+
     def test_bad_input_does_not_save(self):
         response = self.client.post("/", data={"name":"Проверка", "price":"0", "variable_cost":"1", "fixed_cost":"2", "plan":"5"})
         self.assertEqual(response.status_code, 200)

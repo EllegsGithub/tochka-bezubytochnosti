@@ -56,7 +56,9 @@ def validate_form(form):
             number = Decimal(raw)
             if not number.is_finite():
                 raise ValueError
-            if number < 0 or (positive and number <= 0):
+            if number < 0 or (positive and number <= 0) or number > Decimal("999999999.99"):
+                raise ValueError
+            if field == "plan" and number > Decimal("1000000000"):
                 raise ValueError
             if field == "plan" and number != number.to_integral_value():
                 errors[field] = "Объём должен быть целым числом."

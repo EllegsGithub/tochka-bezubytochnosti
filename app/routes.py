@@ -46,7 +46,9 @@ def index():
             flash("Сценарий сохранён. Результаты рассчитаны.", "success")
             return redirect(url_for("main.index"))
     scenarios = [present(row) for row in fetch_scenarios()]
-    return render_template("index.html", scenarios=scenarios, errors=errors, values=values)
+    # В hero показываем самый прибыльный сценарий, чтобы дашборд сразу был содержательным.
+    hero_scenario = max(scenarios, key=lambda item: item["result"]["profit"], default=None)
+    return render_template("index.html", scenarios=scenarios, hero_scenario=hero_scenario, errors=errors, values=values)
 
 
 def DecimalSafe(value):
@@ -60,6 +62,25 @@ def delete_scenario(scenario_id):
     db.execute("DELETE FROM scenarios WHERE id = ?", (scenario_id,))
     db.commit()
     flash("Сценарий удалён.", "success")
+    return redirect(url_for("main.index"))
+
+
+@bp.post("/demo")
+def load_demo():
+    """Добавляет вымышленные примеры по явному действию пользователя."""
+    examples = [
+        ("Учебная кофейня «Лист»", "1000", "600", "80000", 250),
+        ("Учебная мастерская «Форма»", "500", "300", "50000", 150),
+        ("Учебная лавка «Эксперимент»", "400", "450", "20000", 100),
+    ]
+    init_db()
+    db = get_db()
+    for row in examples:
+        exists = db.execute("SELECT 1 FROM scenarios WHERE name=? AND price=? AND variable_cost=? AND fixed_cost=? AND plan=?", row).fetchone()
+        if not exists:
+            db.execute("INSERT INTO scenarios(name, price, variable_cost, fixed_cost, plan) VALUES (?, ?, ?, ?, ?)", row)
+    db.commit()
+    flash("Добавлены три вымышленных учебных сценария.", "success")
     return redirect(url_for("main.index"))
 
 
